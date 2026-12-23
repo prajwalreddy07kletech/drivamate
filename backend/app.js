@@ -16,8 +16,15 @@ const { ApiResponse } = require('./utils/ApiResponse');
 
 const app = express();
 
+// Trust Railway / reverse proxy headers for rate limiting
+app.set('trust proxy', 1);
+
 // Security headers
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
 // CORS configuration for frontend React + Vite URL
 const configuredOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
