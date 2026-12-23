@@ -17,7 +17,15 @@ const authLimiter = rateLimit({
 const registerRules = [
   body('name').trim().notEmpty().withMessage('Full name is required'),
   body('email').isEmail().withMessage('Valid email is required'),
-  body('phone').trim().isLength({ min: 10, max: 15 }).withMessage('Valid phone number is required'),
+  body('phone')
+    .trim()
+    .custom((value) => {
+      const digits = String(value || '').replace(/[\s\-+()]/g, '');
+      if (digits.length < 10 || digits.length > 15 || !/^\d+$/.test(digits)) {
+        throw new Error('Enter a valid 10–15 digit phone number.');
+      }
+      return true;
+    }),
   body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
 ];
 

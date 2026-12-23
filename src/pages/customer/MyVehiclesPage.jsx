@@ -90,21 +90,29 @@ export default function MyVehiclesPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    if (editingId) {
-      await updateVehicle(editingId, form);
-      toast.success('Vehicle details updated.');
-    } else {
-      await addVehicle(user.id, form);
-      toast.success('Vehicle added to your garage.');
+    try {
+      if (editingId) {
+        await updateVehicle(editingId, form);
+        toast.success('Vehicle details updated.');
+      } else {
+        await addVehicle(user.id, form);
+        toast.success('Vehicle added to your garage.');
+      }
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(err.message || 'Could not save vehicle.');
     }
-    setModalOpen(false);
   };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
-    await deleteVehicle(deleteTarget.id);
-    toast.info(`${deleteTarget.brand} ${deleteTarget.model} removed.`);
-    setDeleteTarget(null);
+    try {
+      await deleteVehicle(deleteTarget.id);
+      toast.info(`${deleteTarget.brand} ${deleteTarget.model} removed.`);
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(err.message || 'Could not remove vehicle.');
+    }
   };
 
   return (

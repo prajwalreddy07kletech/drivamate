@@ -79,22 +79,30 @@ export default function DriverVerificationPage() {
       : drivers.filter((d) => d.verificationStatus === filter);
 
   const handleApprove = async (driver) => {
-    await verifyDriver({ driverId: driver.id, decision: 'Approved' });
-    toast.success(
-      `${driver.name} is now Approved and visible in Customer Find Drivers search!`,
-      'Driver Verified'
-    );
+    try {
+      await verifyDriver({ driverId: driver.id, decision: 'Approved' });
+      toast.success(
+        `${driver.name} is now Approved and visible in Customer Find Drivers search!`,
+        'Driver Verified'
+      );
+    } catch (err) {
+      toast.error(err.message || 'Could not approve driver.');
+    }
   };
 
   const handleReject = async (reason) => {
     if (!rejectTarget) return;
-    await verifyDriver({
-      driverId: rejectTarget.id,
-      decision: 'Rejected',
-      rejectionReason: reason,
-    });
-    toast.info(`${rejectTarget.name} marked Rejected with feedback sent to driver.`);
-    setRejectTarget(null);
+    try {
+      await verifyDriver({
+        driverId: rejectTarget.id,
+        decision: 'Rejected',
+        rejectionReason: reason,
+      });
+      toast.info(`${rejectTarget.name} marked Rejected with feedback sent to driver.`);
+      setRejectTarget(null);
+    } catch (err) {
+      toast.error(err.message || 'Could not reject driver.');
+    }
   };
 
   return (

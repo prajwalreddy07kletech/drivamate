@@ -24,6 +24,13 @@ async function findByUserId(userId) {
   return mapDriverRow(rows[0]);
 }
 
+async function findByLicenseNumber(licenseNumber) {
+  const lic = String(licenseNumber || '').trim().toUpperCase();
+  if (!lic) return null;
+  const rows = await query(`${JOIN_SELECT} WHERE d.license_number = ? LIMIT 1`, [lic]);
+  return mapDriverRow(rows[0]);
+}
+
 async function findByIdOrUserId(identifier, { preferProfileId = false } = {}) {
   const id = Number(identifier);
   if (Number.isNaN(id)) return null;
@@ -262,6 +269,7 @@ async function incrementTotalTrips(driverProfileId) {
 module.exports = {
   findById,
   findByUserId,
+  findByLicenseNumber,
   findByIdOrUserId,
   create,
   findAll,

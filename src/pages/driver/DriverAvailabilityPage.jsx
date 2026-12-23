@@ -105,6 +105,8 @@ export default function DriverAvailabilityPage() {
         timeSlots,
       });
       toast.success('Availability calendar & slots updated. Customer search reflects this immediately.');
+    } catch (err) {
+      toast.error(err.message || 'Could not update availability.');
     } finally {
       setSaving(false);
     }

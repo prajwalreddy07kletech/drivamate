@@ -40,13 +40,17 @@ export default function ComplaintsPage() {
 
   const handleSave = async (nextStatus) => {
     if (!selected) return;
-    await updateComplaint({
-      complaintId: selected.id,
-      status: nextStatus || status,
-      adminNotes: notes,
-    });
-    toast.success(`Complaint ${selected.id} updated to ${nextStatus || status}.`);
-    setSelected(null);
+    try {
+      await updateComplaint({
+        complaintId: selected.id,
+        status: nextStatus || status,
+        adminNotes: notes,
+      });
+      toast.success(`Complaint ${selected.id} updated to ${nextStatus || status}.`);
+      setSelected(null);
+    } catch (err) {
+      toast.error(err.message || 'Could not update complaint.');
+    }
   };
 
   return (

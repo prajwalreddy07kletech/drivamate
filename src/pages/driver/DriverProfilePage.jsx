@@ -89,8 +89,10 @@ export default function DriverProfilePage() {
     setSaving(true);
     try {
       await updateDriverProfile(user.id, form);
-      refreshUser();
+      await refreshUser();
       toast.success('Driver profile updated successfully.');
+    } catch (err) {
+      toast.error(err.message || 'Could not update profile.');
     } finally {
       setSaving(false);
     }

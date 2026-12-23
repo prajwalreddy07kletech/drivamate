@@ -423,3 +423,14 @@ export function clearLiveStore() {
   liveStore.lastFetched = {};
   liveStore.syncStatus = {};
 }
+
+if (typeof window !== 'undefined') {
+  let lastFocusSync = 0;
+  window.addEventListener('focus', () => {
+    const now = Date.now();
+    if (now - lastFocusSync < 4000) return;
+    lastFocusSync = now;
+    liveStore.lastFetched = {};
+    emitSync();
+  });
+}

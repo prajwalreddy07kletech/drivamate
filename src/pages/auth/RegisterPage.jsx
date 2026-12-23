@@ -71,6 +71,7 @@ export default function RegisterPage() {
       }
     } catch (err) {
       toast.error(err.message);
+      setErrors((prev) => ({ ...prev, server: err.message }));
     } finally {
       setSubmitting(false);
     }
@@ -250,6 +251,15 @@ export default function RegisterPage() {
               )}
             </div>
           </div>
+
+          {errors.server && (
+            <div
+              role="alert"
+              className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-medium text-[#E34D59]"
+            >
+              {errors.server}
+            </div>
+          )}
 
           <button
             type="submit"

@@ -47,8 +47,14 @@ const register = asyncHandler(async (req, res, next) => {
   }
 
   const licNum = (licenseNumber || licenceNumber || '').trim().toUpperCase();
-  if (targetRole === 'driver' && !licNum) {
-    return next(new AppError('Driving licence number is required for driver registration.', 400));
+  if (targetRole === 'driver') {
+    if (!licNum) {
+      return next(new AppError('Driving licence number is required for driver registration.', 400));
+    }
+    const existingLic = await DriverModel.findByLicenseNumber(licNum);
+    if (existingLic) {
+      return next(new AppError('A driver with this driving licence number already exists.', 409));
+    }
   }
 
   const user = await UserModel.create({
@@ -61,42 +67,48 @@ const register = asyncHandler(async (req, res, next) => {
   });
 
   let driverProfile = null;
-  if (targetRole === 'driver') {
-    driverProfile = await DriverModel.create({
-      userId: user.id,
-      experience: Number(experience) || 1,
-      licenseNumber: licNum,
-      city: (city || 'Mumbai').trim(),
-      serviceAreas: Array.isArray(serviceAreas) ? serviceAreas : [(city || 'Mumbai').trim()],
-      description: description?.trim() || 'Registered professional driver awaiting administrator verification.',
-      verificationStatus: 'pending',
-    });
+  try {
+    if (targetRole === 'driver') {
+      driverProfile = await DriverModel.create({
+        userId: user.id,
+        experience: Math.max(1, Number(experience) || 1),
+        licenseNumber: licNum,
+        city: (city || 'Mumbai').trim(),
+        serviceAreas: Array.isArray(serviceAreas) ? serviceAreas : [(city || 'Mumbai').trim()],
+        description: description?.trim() || 'Registered professional driver awaiting administrator verification.',
+        verificationStatus: 'pending',
+      });
 
-    await createNotification({
-      recipient: user.id,
-      title: 'Application Received — Pending Verification',
-      message: 'Please upload your Driving Licence and Identity Proof in the Documents tab for admin approval.',
-      type: 'verification',
-    });
+      await createNotification({
+        recipient: user.id,
+        title: 'Application Received — Pending Verification',
+        message: 'Please upload your Driving Licence and Identity Proof in the Documents tab for admin approval.',
+        type: 'verification',
+      });
 
-    await notifyAllAdmins({
-      title: 'New Driver Pending Verification',
-      message: `${user.name} (${driverProfile.city}) registered as a driver and awaits document review.`,
-      type: 'verification',
-    });
-  } else {
-    await createNotification({
-      recipient: user.id,
-      title: 'Welcome to DriveMate!',
-      message: 'Add your personal car in My Vehicles and book a verified professional driver anytime.',
-      type: 'system',
-    });
+      await notifyAllAdmins({
+        title: 'New Driver Pending Verification',
+        message: `${user.name} (${driverProfile.city}) registered as a driver and awaits document review.`,
+        type: 'verification',
+      });
+    } else {
+      await createNotification({
+        recipient: user.id,
+        title: 'Welcome to DriveMate!',
+        message: 'Add your personal car in My Vehicles and book a verified professional driver anytime.',
+        type: 'system',
+      });
 
-    await notifyAllAdmins({
-      title: 'New Customer Registered',
-      message: `${user.name} joined DriveMate as a Customer.`,
-      type: 'system',
-    });
+      await notifyAllAdmins({
+        title: 'New Customer Registered',
+        message: `${user.name} joined DriveMate as a Customer.`,
+        type: 'system',
+      });
+    }
+  } catch (err) {
+    // Roll back orphan user row if profile/notification creation fails
+    await UserModel.deleteById(user.id).catch(() => {});
+    return next(err);
   }
 
   const token = generateToken(user);
