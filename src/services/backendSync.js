@@ -163,6 +163,8 @@ export function normalizeDriverProfile(profile) {
       licence: {
         status: mapDocStatus(profile.licenseDocument?.status),
         fileName: profile.licenseDocument?.fileName || '',
+        hasFile: Boolean(profile.licenseDocument?.hasFile || profile.licenseDocument?.filePath),
+        mimeType: profile.licenseDocument?.mimeType || '',
         previewUrl: '',
         uploadedAt: profile.licenseDocument?.uploadedAt
           ? String(profile.licenseDocument.uploadedAt).split('T')[0]
@@ -172,6 +174,8 @@ export function normalizeDriverProfile(profile) {
       identity: {
         status: mapDocStatus(profile.identityDocument?.status),
         fileName: profile.identityDocument?.fileName || '',
+        hasFile: Boolean(profile.identityDocument?.hasFile || profile.identityDocument?.filePath),
+        mimeType: profile.identityDocument?.mimeType || '',
         previewUrl: '',
         uploadedAt: profile.identityDocument?.uploadedAt
           ? String(profile.identityDocument.uploadedAt).split('T')[0]

@@ -59,6 +59,20 @@ async function withTransaction(fn) {
   }
 }
 
+async function ensureDriverDocumentBlobColumns(conn, dbName) {
+  const [cols] = await conn.query(
+    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'drivers' AND COLUMN_NAME IN ('license_doc_data', 'identity_doc_data')`,
+    [dbName]
+  );
+  const existing = new Set(cols.map((c) => c.COLUMN_NAME));
+  if (!existing.has('license_doc_data')) {
+    await conn.query('ALTER TABLE `drivers` ADD COLUMN `license_doc_data` LONGBLOB NULL AFTER `license_doc_mime`');
+  }
+  if (!existing.has('identity_doc_data')) {
+    await conn.query('ALTER TABLE `drivers` ADD COLUMN `identity_doc_data` LONGBLOB NULL AFTER `identity_doc_mime`');
+  }
+}
+
 async function initializeDatabaseSchema() {
   const dbName = process.env.DB_NAME || process.env.MYSQLDATABASE || 'drivemate_db';
   const sqlPath = path.join(__dirname, '..', 'database', 'drivemate_db.sql');
@@ -72,6 +86,8 @@ async function initializeDatabaseSchema() {
 
   try {
     await bootstrapConn.query(fullSql);
+    await bootstrapConn.query(`USE \`${dbName}\``);
+    await ensureDriverDocumentBlobColumns(bootstrapConn, dbName);
   } catch (err) {
     // Managed MySQL providers (e.g. Railway) pre-create the database and may restrict CREATE DATABASE
     if (err.code === 'ER_DBACCESS_DENIED_ERROR' || err.code === 'ER_ACCESS_DENIED_ERROR') {
@@ -84,6 +100,7 @@ async function initializeDatabaseSchema() {
       });
       try {
         await directConn.query(tableOnlySql);
+        await ensureDriverDocumentBlobColumns(directConn, dbName);
       } finally {
         await directConn.end();
       }

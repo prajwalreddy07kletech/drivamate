@@ -46,11 +46,22 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => response.data,
-  (error) => {
-    const message =
+  async (error) => {
+    let message =
       error?.response?.data?.message ||
       error?.message ||
       'An unexpected network error occurred.';
+
+    if (error?.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) message = parsed.message;
+      } catch {
+        // Keep fallback message
+      }
+    }
+
     return Promise.reject(new Error(message));
   }
 );

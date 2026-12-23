@@ -37,13 +37,16 @@ export function retryDriverDetailSync(driverId) {
 }
 
 export async function fetchProtectedDocumentUrl(driverProfileId, docType) {
-  const res = await api.get(`/drivers/documents/${driverProfileId}/${docType}`, {
+  const blob = await api.get(`/drivers/documents/${driverProfileId}/${docType}`, {
     responseType: 'blob',
   });
-  const blobUrl = URL.createObjectURL(res.data);
+  if (!(blob instanceof Blob)) {
+    throw new Error('Server returned an unexpected response while loading the document.');
+  }
+  const blobUrl = URL.createObjectURL(blob);
   return {
     url: blobUrl,
-    mimeType: res.data?.type || res.headers?.['content-type'] || 'application/octet-stream',
+    mimeType: blob.type || 'application/octet-stream',
   };
 }
 

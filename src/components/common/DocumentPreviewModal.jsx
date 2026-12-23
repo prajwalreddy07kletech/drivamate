@@ -34,7 +34,15 @@ export default function DocumentPreviewModal({ open, title, fileName, url, mimeT
           )}
         </div>
 
-        <div className="flex justify-end gap-2.5">
+        <div className="flex flex-wrap justify-end gap-2.5">
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-[#101B35] text-xs font-semibold"
+          >
+            Open in New Tab
+          </a>
           <a
             href={url}
             download={fileName || 'document'}

@@ -210,7 +210,7 @@ export default function DriverVerificationPage() {
                         <p className="text-xs text-[#778196] truncate mt-0.5">
                           {item.doc?.fileName || 'No file uploaded yet'}
                         </p>
-                        {item.doc?.fileName && (
+                        {item.doc?.hasFile ? (
                           <button
                             type="button"
                             disabled={loadingDocKey === `${drv.id}_${item.key}`}
@@ -220,7 +220,11 @@ export default function DriverVerificationPage() {
                             <Eye className="w-3.5 h-3.5" />
                             {loadingDocKey === `${drv.id}_${item.key}` ? 'Loading...' : 'View Document'}
                           </button>
-                        )}
+                        ) : item.doc?.fileName ? (
+                          <span className="mt-1 block text-[11px] text-[#778196]">
+                            Demo metadata record (no binary file attached)
+                          </span>
+                        ) : null}
                         {item.doc?.previewUrl && (
                           <img
                             src={item.doc.previewUrl}

@@ -160,15 +160,17 @@ export default function DriverDocumentsPage() {
                   <div className="mt-4 rounded-xl bg-[#F7F8FC] border border-slate-200 p-3 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-semibold text-[#101B35] truncate">File: {doc.fileName}</p>
-                      <button
-                        type="button"
-                        disabled={loadingDoc === item.key}
-                        onClick={() => handleOpenPreview(item)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF8A3D] hover:underline shrink-0 cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        {loadingDoc === item.key ? 'Opening...' : 'Preview'}
-                      </button>
+                      {doc.hasFile && (
+                        <button
+                          type="button"
+                          disabled={loadingDoc === item.key}
+                          onClick={() => handleOpenPreview(item)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF8A3D] hover:underline shrink-0 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          {loadingDoc === item.key ? 'Opening...' : 'Preview'}
+                        </button>
+                      )}
                     </div>
                     <p className="text-[#778196] mt-0.5">Uploaded: {doc.uploadedAt || 'Today'}</p>
                     {doc.previewUrl && (

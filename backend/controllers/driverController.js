@@ -252,11 +252,19 @@ const uploadVerificationDocument = asyncHandler(async (req, res, next) => {
     return next(new AppError('Please attach a valid JPEG, PNG, WEBP, or PDF document file.', 400));
   }
 
+  let fileData = null;
+  try {
+    fileData = fs.readFileSync(req.file.path);
+  } catch {
+    fileData = null;
+  }
+
   const docData = {
     status: 'submitted',
     fileName: req.file.originalname,
     filePath: req.file.filename,
     mimeType: req.file.mimetype,
+    fileData,
     uploadedAt: new Date(),
     rejectionReason: '',
   };
@@ -314,16 +322,37 @@ const viewProtectedDocumentFile = asyncHandler(async (req, res, next) => {
   }
 
   const doc = docType === 'identity' ? profile.identityDocument : profile.licenseDocument;
-  if (!doc || !doc.filePath) {
-    return next(new AppError('Document file has not been uploaded.', 404));
+  if (!doc || (!doc.filePath && !doc.hasFile)) {
+    return next(new AppError('Document file has not been uploaded yet.', 404));
   }
 
-  const fullPath = path.join(__dirname, '..', 'uploads', 'documents', path.basename(doc.filePath));
-  if (!fs.existsSync(fullPath)) {
-    return next(new AppError('Stored document file not found on server.', 404));
+  if (doc.filePath) {
+    const fullPath = path.join(__dirname, '..', 'uploads', 'documents', path.basename(doc.filePath));
+    if (fs.existsSync(fullPath)) {
+      if (doc.mimeType) res.setHeader('Content-Type', doc.mimeType);
+      res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(doc.fileName || 'document')}"`);
+      return res.sendFile(fullPath);
+    }
   }
 
-  return res.sendFile(fullPath);
+  // Fallback to MySQL LONGBLOB storage (ensures uploads survive Railway redeploys/restarts)
+  const stored = await DriverModel.findDocumentBlob(profile.id, docType);
+  if (stored?.fileData) {
+    res.setHeader('Content-Type', stored.mimeType || 'application/octet-stream');
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${encodeURIComponent(stored.fileName || 'document')}"`
+    );
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(stored.fileData);
+  }
+
+  return next(
+    new AppError(
+      'Uploaded file is unavailable because this server restarted before database file persistence was enabled. Please ask the driver to re-upload the document.',
+      404
+    )
+  );
 });
 
 const getDriverBookings = asyncHandler(async (req, res) => {

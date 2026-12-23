@@ -2,7 +2,19 @@ const { query } = require('../config/db');
 const { mapDriverRow } = require('../utils/mappers');
 
 const JOIN_SELECT = `
-  SELECT d.*,
+  SELECT
+    d.id, d.user_id, d.experience, d.license_number,
+    d.license_doc_status, d.license_doc_name, d.license_doc_path, d.license_doc_mime,
+    d.license_doc_uploaded_at, d.license_doc_rejection_reason,
+    (d.license_doc_data IS NOT NULL) AS license_doc_has_data,
+    d.identity_doc_status, d.identity_doc_name, d.identity_doc_path, d.identity_doc_mime,
+    d.identity_doc_uploaded_at, d.identity_doc_rejection_reason,
+    (d.identity_doc_data IS NOT NULL) AS identity_doc_has_data,
+    d.city, d.service_areas, d.languages, d.transmission_types, d.specialties, d.description,
+    d.hourly_rate, d.daily_rate, d.trip_base_rate,
+    d.availability_status, d.blocked_dates, d.time_slots,
+    d.verification_status, d.rejection_reason, d.average_rating, d.total_reviews, d.total_trips,
+    d.created_at, d.updated_at,
     u.name AS user_name,
     u.email AS user_email,
     u.phone AS user_phone,
@@ -215,6 +227,10 @@ async function updateById(id, updates) {
       fields.push('license_doc_mime = ?');
       params.push(ld.mimeType);
     }
+    if (ld.fileData !== undefined) {
+      fields.push('license_doc_data = ?');
+      params.push(ld.fileData);
+    }
     if (ld.uploadedAt !== undefined) {
       fields.push('license_doc_uploaded_at = ?');
       params.push(ld.uploadedAt);
@@ -243,6 +259,10 @@ async function updateById(id, updates) {
       fields.push('identity_doc_mime = ?');
       params.push(idoc.mimeType);
     }
+    if (idoc.fileData !== undefined) {
+      fields.push('identity_doc_data = ?');
+      params.push(idoc.fileData);
+    }
     if (idoc.uploadedAt !== undefined) {
       fields.push('identity_doc_uploaded_at = ?');
       params.push(idoc.uploadedAt);
@@ -266,11 +286,32 @@ async function incrementTotalTrips(driverProfileId) {
   ]);
 }
 
+async function findDocumentBlob(id, docType) {
+  const isIdentity = docType === 'identity';
+  const rows = await query(
+    `SELECT
+      ${isIdentity ? 'identity_doc_name' : 'license_doc_name'} AS file_name,
+      ${isIdentity ? 'identity_doc_path' : 'license_doc_path'} AS file_path,
+      ${isIdentity ? 'identity_doc_mime' : 'license_doc_mime'} AS mime_type,
+      ${isIdentity ? 'identity_doc_data' : 'license_doc_data'} AS file_data
+     FROM drivers WHERE id = ? LIMIT 1`,
+    [Number(id)]
+  );
+  if (!rows[0]) return null;
+  return {
+    fileName: rows[0].file_name || 'document',
+    filePath: rows[0].file_path || '',
+    mimeType: rows[0].mime_type || 'application/octet-stream',
+    fileData: rows[0].file_data || null,
+  };
+}
+
 module.exports = {
   findById,
   findByUserId,
   findByLicenseNumber,
   findByIdOrUserId,
+  findDocumentBlob,
   create,
   findAll,
   updateById,
