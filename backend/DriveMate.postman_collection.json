@@ -1,0 +1,217 @@
+{
+  "info": {
+    "name": "DriveMate API v1",
+    "_postman_id": "drivemate-v1-collection",
+    "description": "Complete REST API collection for DriveMate (Customer, Driver, Admin)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "customerToken", "value": "" },
+    { "key": "driverToken", "value": "" },
+    { "key": "adminToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Customer\",\n  \"email\": \"testcust@drivemate.com\",\n  \"phone\": \"9820012345\",\n  \"password\": \"password123\",\n  \"role\": \"customer\",\n  \"city\": \"Mumbai\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Driver",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Driver\",\n  \"email\": \"testdrv@drivemate.com\",\n  \"phone\": \"9820054321\",\n  \"password\": \"password123\",\n  \"role\": \"driver\",\n  \"city\": \"Pune\",\n  \"experience\": 5,\n  \"licenseNumber\": \"MH12-20190011223\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Customer / Driver / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@drivemate.com\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Customer APIs",
+      "item": [
+        {
+          "name": "Add Personal Vehicle",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/customers/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brand\": \"Hyundai\",\n  \"model\": \"Creta SX\",\n  \"registrationNumber\": \"MH-02-AB-1234\",\n  \"vehicleType\": \"SUV\",\n  \"fuelType\": \"Diesel\",\n  \"transmission\": \"Automatic\",\n  \"seatingCapacity\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "Search Approved Drivers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/drivers?city=Mumbai&sortBy=highest_rated"
+          }
+        },
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverId\": \"<DRIVER_ID>\",\n  \"vehicleId\": \"<VEHICLE_ID>\",\n  \"pickupLocation\": \"Bandra West, Mumbai\",\n  \"destination\": \"Lonavala\",\n  \"travelDate\": \"2026-12-30\",\n  \"pickupTime\": \"09:00\",\n  \"tripType\": \"outstation\",\n  \"estimatedDuration\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "My Bookings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/bookings/my-bookings"
+          }
+        },
+        {
+          "name": "Simulate Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/payments/simulate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"<BOOKING_ID>\",\n  \"paymentMethod\": \"UPI\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Submit Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"<BOOKING_ID>\",\n  \"rating\": 5,\n  \"comment\": \"Very safe and polite driver!\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Driver APIs",
+      "item": [
+        {
+          "name": "Upload Verification Document",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driverToken}}" }],
+            "url": "{{baseUrl}}/drivers/me/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "docType", "value": "licence", "type": "text" },
+                { "key": "document", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Accept Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driverToken}}" }],
+            "url": "{{baseUrl}}/drivers/bookings/<BOOKING_ID>/accept"
+          }
+        },
+        {
+          "name": "Complete Trip",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driverToken}}" }],
+            "url": "{{baseUrl}}/drivers/bookings/<BOOKING_ID>/complete"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Admin APIs",
+      "item": [
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/dashboard"
+          }
+        },
+        {
+          "name": "Pending Drivers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/drivers/pending"
+          }
+        },
+        {
+          "name": "Approve Driver",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/drivers/<DRIVER_PROFILE_ID>/approve"
+          }
+        },
+        {
+          "name": "Reject Driver",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/admin/drivers/<DRIVER_PROFILE_ID>/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectionReason\": \"Driving licence scan is blurry.\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
